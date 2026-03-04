@@ -68,20 +68,15 @@ const error = ref<string | null>(null)
 // The backend OAuth callback must return an HTML page that calls:
 //   window.opener.postMessage({ accessToken, refreshToken, expiresIn }, 'http://localhost:5173')
 function handleMessage(event: MessageEvent) {
-  // Accept from same origin (OAuthCallbackView) OR backend postMessage page
-  if (event.origin !== window.location.origin && event.origin !== 'http://localhost:8080') return
+  if (event.origin !== 'http://localhost:8080') return
 
   const data = event.data
 
-  if (data?.type === 'oauth_success') {
-    // Tokens already stored by OAuthCallbackView — just navigate
-    router.push('/dashboard')
-  } else if (data?.accessToken) {
-    // Backend sends tokens directly via postMessage HTML page
+  if (data?.type === 'GOOGLE_AUTH_SUCCESS') {
     authStore.setTokens(data.accessToken, data.refreshToken, data.expiresIn)
     router.push('/dashboard')
-  } else if (data?.error) {
-    error.value = data.error.message ?? 'Google login failed'
+  } else if (data?.type === 'GOOGLE_AUTH_ERROR') {
+    error.value = data.message ?? 'Google login failed'
   }
 }
 
