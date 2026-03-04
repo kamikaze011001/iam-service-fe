@@ -73,13 +73,44 @@ export function usePasskey() {
     }
   }
 
-  async function register(displayName: string): Promise<boolean> {
+  async function sendOtp(): Promise<boolean> {
+    loading.value = true
+    error.value = null
+    try {
+      await api.post('/api/v1/auth/passkey/register/send-otp')
+      return true
+    } catch (e: unknown) {
+      error.value = e instanceof Error ? e.message : 'Failed to send OTP'
+      return false
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function verifyOtp(code: string): Promise<string | null> {
+    loading.value = true
+    error.value = null
+    try {
+      const result = await api.post<{ otpToken: string }>(
+        '/api/v1/auth/passkey/register/verify-otp',
+        { code },
+      )
+      return result.otpToken
+    } catch (e: unknown) {
+      error.value = e instanceof Error ? e.message : 'Invalid OTP code'
+      return null
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function register(displayName: string, otpToken: string): Promise<boolean> {
     loading.value = true
     error.value = null
     try {
       const start = await api.post<RegisterStartResponse>(
         '/api/v1/auth/passkey/register/start',
-        { displayName },
+        { otpToken, displayName },
       )
 
       const credential = (await navigator.credentials.create({
@@ -116,5 +147,5 @@ export function usePasskey() {
     }
   }
 
-  return { loading, error, authenticate, register }
+  return { loading, error, authenticate, sendOtp, verifyOtp, register }
 }
